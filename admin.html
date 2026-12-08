@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · CvSU Peer Evaluation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<section id="login" class="view auth" hidden>
+  <div class="panel">
+    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU Peer Evaluation</b><small>Log in to open the results</small></span></div>
+    <div class="seg"><a href="index.html">Student</a><span class="active">Admin</span></div>
+    <form id="loginForm">
+      <label for="email">Admin email</label><input id="email" type="email" required autocomplete="username" placeholder="yourname@cvsu.edu.ph">
+      <label for="pw">Password</label><input id="pw" type="password" required autocomplete="current-password" placeholder="Password">
+      <label class="row" style="font-weight:500;margin-top:14px"><input type="checkbox" id="showPw" style="width:auto"> Show password</label>
+      <div class="msg" id="loginMsg"></div>
+      <button class="primary block" type="submit" style="margin-top:8px">Log in</button>
+    </form>
+    <p class="foot">Only administrators added in Supabase can open the dashboard.</p>
+  </div>
+</section>
+
+<div id="dash" class="view layout" hidden>
+  <aside class="sidebar">
+    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU</b><small>Peer Evaluation</small></span></div>
+    <div class="profile-card"><span class="diamond" aria-hidden="true"><span id="adminInit">AD</span></span><div><b>Administrator</b><span class="muted">Results access</span></div></div>
+    <div class="email" id="adminEmail"></div>
+    <div class="grid2"><button id="logout" type="button" hidden>Log out</button></div>
+    <nav class="side-nav">
+      <a href="#overview" class="active"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+      <a href="#students"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Students</a>
+      <a href="#profile"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Comments</a>
+    </nav>
+    <div class="quick">
+      <h3>Quick access</h3><p class="muted">Class results</p>
+      <button id="exportBtn" type="button" class="primary block"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Export CSV</button>
+      <button type="button" id="releaseBtn" class="block" style="margin-top:10px">Release results to students</button>
+      <div class="grid2" style="margin-top:10px"><button type="button" id="codesBtn">Access codes</button><button type="button" id="refreshBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg>Refresh</button></div>
+    </div>
+    <div class="hero mini"><h2>Submissions</h2><div class="hero-big" id="miniDone">–</div><div class="goldbar" style="margin:12px 0 0"><span id="miniBar"></span></div><p id="miniText">Loading…</p><p id="releaseText"></p></div>
+  </aside>
+
+  <main class="content">
+    <div class="content-head" id="overview"><div><h1>Class peer evaluation</h1><p class="muted" style="margin:6px 0 0">Live results from submitted evaluations</p></div></div>
+    <div class="hero">
+      <div class="hero-grid">
+        <div><h2>Class average rating</h2><div class="hero-big" id="sAvg">–</div><div class="goldbar"><span id="avgBar"></span></div><p id="avgText">Ratings appear once students submit.</p></div>
+        <div><div class="chartbox"><canvas id="overallChart" aria-label="Overall rating distribution"></canvas></div><p style="text-align:center;margin-top:8px">How often each rating from 1 to 10 was given</p></div>
+      </div>
+      <div class="hero-stats"><div><b id="sStudents">–</b><span>Registered students</span></div><div><b id="sDone">–</b><span>Completed</span></div><div><b id="sPending">–</b><span>Pending</span></div><div><b id="sRatings">–</b><span>Ratings given</span></div></div>
+    </div>
+
+    <div class="cols" style="margin-top:12px">
+      <div id="students">
+        <h2 class="section-title">Students</h2>
+        <div class="panel">
+          <div class="row" style="margin-bottom:14px">
+            <input id="search" placeholder="Search students by name" style="flex:1;min-width:160px">
+            <select id="filter" style="width:auto"><option value="all">All</option><option value="pending">Hasn't evaluated</option><option value="done">Has evaluated</option></select>
+          </div>
+          <div class="tablewrap"><table><thead><tr><th>Student</th><th>Avg</th><th>Ratings</th><th>Evaluated?</th></tr></thead><tbody id="rows"></tbody></table></div>
+        </div>
+      </div>
+      <div>
+        <h2 class="section-title">Student profile</h2>
+        <div class="panel" id="profile"><p class="empty">Select a student to see their average, rating distribution, and anonymous comments.</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

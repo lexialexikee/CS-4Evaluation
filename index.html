@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CvSU Peer Evaluation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<section id="verify" class="view auth">
+  <div class="panel">
+    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU Peer Evaluation</b><small>BSCS 1-4 · Log in to continue</small></span></div>
+    <div class="seg"><span class="active">Student</span><a href="admin.html">Admin</a></div>
+    <form id="verifyForm">
+      <label for="studentNumber">Student number</label>
+      <input id="studentNumber" inputmode="numeric" autocomplete="username" placeholder="e.g. 261013771" required>
+      <label for="accessCode">Access code</label>
+      <input id="accessCode" autocomplete="current-password" placeholder="8-character code from your adviser" required style="text-transform:uppercase">
+      <p class="hint">Your access code keeps others from logging in as you, since student numbers are on the class list.</p>
+      <div class="msg" id="verifyMsg"></div>
+      <button class="primary block" type="submit">Log in</button>
+    </form>
+    <p class="foot">Answers are anonymous. Your login is stored separately from your ratings and comments, so no one, not even the admin, can see who wrote what.</p>
+  </div>
+</section>
+
+<div class="wrap" id="main" hidden>
+  <header class="topbar">
+    <span class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU</b><small>Peer Evaluation</small></span></span>
+    <div class="row"><button id="menuBtn" hidden>Menu</button><button id="logoutBtn">Log out</button></div>
+  </header>
+
+  <section id="menu" class="view" hidden>
+    <div class="page-head"><h1 id="welcome"></h1><p class="muted">What would you like to do?</p></div>
+    <div class="choices">
+      <article class="choice hero">
+        <span class="status-pill" id="evalPill"></span>
+        <h2>Evaluate classmates</h2>
+        <p id="evalText"></p>
+        <button class="choice-btn" id="goEvaluate">Start evaluating</button>
+      </article>
+      <article class="choice glass">
+        <span class="status-pill" id="resPill"></span>
+        <h2>See my evaluations</h2>
+        <p class="muted" id="resText"></p>
+        <button class="primary" id="goResults">View my feedback</button>
+      </article>
+    </div>
+  </section>
+
+  <section id="evaluate" class="view" hidden>
+    <div class="page-head"><h1>Evaluate your classmates</h1><p class="muted">Rate every classmate from 1 to 10 and leave an honest, respectful comment.</p></div>
+    <div class="pills" id="sectionTabs" role="tablist"></div>
+    <div class="hero" style="margin-top:22px">
+      <h2>Your evaluation progress</h2>
+      <div class="hero-big" id="progressBig">0</div>
+      <div class="goldbar"><span id="progressBar"></span></div>
+      <p id="pageLabel"></p>
+      <div class="hero-stats"><div><b id="stDone">0</b><span>Evaluated</span></div><div><b id="stLeft">0</b><span>Remaining</span></div><div><b id="stSection">1</b><span>Current section</span></div></div>
+    </div>
+    <h2 class="section-title">Classmates in this section</h2>
+    <div id="cards"></div>
+  </section>
+
+  <section id="review" class="view panel" hidden>
+    <h1>Review your answers</h1>
+    <p class="muted">Check each rating and comment. Choose Edit to change one.</p>
+    <div id="reviewList"></div>
+  </section>
+
+  <section id="confirm" class="view panel" hidden>
+    <h1>Ready to submit?</h1>
+    <p>You're about to submit evaluations for <b id="confirmCount"></b> classmates. You can't change them after submitting.</p>
+    <label class="row" style="font-weight:500;flex-wrap:nowrap"><input type="checkbox" id="agree" style="width:auto"> I confirm my feedback is honest, respectful, and constructive.</label>
+    <div class="msg" id="submitMsg"></div>
+    <div class="row" style="margin-top:12px"><button id="backToReview">Back to review</button><button class="primary" id="submitBtn" disabled>Submit evaluation</button></div>
+  </section>
+
+  <section id="done" class="view hero" hidden>
+    <h2>Evaluation submitted</h2>
+    <div class="hero-big">Thank you</div>
+    <div class="goldbar"><span style="width:100%"></span></div>
+    <p>Your feedback was saved anonymously.</p>
+    <button class="choice-btn" id="doneMenu" style="margin-top:20px">Back to menu</button>
+  </section>
+
+  <section id="results" class="view" hidden>
+    <div class="page-head"><h1>Your evaluations</h1><p class="muted">What your classmates think of you, without names. Comments appear in random order.</p></div>
+    <div class="hero">
+      <div class="hero-grid">
+        <div><h2>Your average rating</h2><div class="hero-big" id="rAvg">–</div><div class="goldbar"><span id="rBar"></span></div><p id="rText"></p></div>
+        <div><div class="chartbox"><canvas id="myChart" aria-label="Your rating distribution"></canvas></div><p style="text-align:center;margin-top:8px">How many classmates gave each rating</p></div>
+      </div>
+      <div class="hero-stats"><div><b id="rCount">0</b><span>Ratings received</span></div><div><b id="rHigh">–</b><span>Highest rating</span></div><div><b id="rCommon">–</b><span>Most common rating</span></div></div>
+    </div>
+    <h2 class="section-title">What your classmates said</h2>
+    <div class="panel" id="myComments"></div>
+    <p class="notice">Read feedback with an open mind. If a comment is hurtful or inappropriate, tell your adviser.</p>
+  </section>
+</div>
+
+<nav class="nav glass" id="nav" hidden><div class="inner"><button id="prevBtn">Previous</button><button class="primary" id="nextBtn">Next</button></div></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
