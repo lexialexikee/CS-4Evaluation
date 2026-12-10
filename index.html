@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CvSU Peer Evaluation</title>
+<title>CS - 4 Peer Evaluation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -10,7 +10,7 @@
 <body>
 <section id="verify" class="view auth">
   <div class="panel">
-    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU Peer Evaluation</b><small>BSCS 1-4 · Log in to continue</small></span></div>
+    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CS - 4 Peer Evaluation</b><small>BSCS 1-4 · Log in to continue</small></span></div>
     <div class="seg"><span class="active">Student</span><a href="admin.html">Admin</a></div>
     <form id="verifyForm">
       <label for="studentNumber">Student number</label>
@@ -27,7 +27,7 @@
 
 <div class="wrap" id="main" hidden>
   <header class="topbar">
-    <span class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU</b><small>Peer Evaluation</small></span></span>
+    <span class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CS - 4</b><small>Peer Evaluation</small></span></span>
     <div class="row"><button id="menuBtn" hidden>Menu</button><button id="logoutBtn">Log out</button></div>
   </header>
 
@@ -44,13 +44,14 @@
         <span class="status-pill" id="resPill"></span>
         <h2>See my evaluations</h2>
         <p class="muted" id="resText"></p>
+        <select id="resPeriod" aria-label="Choose evaluation period" hidden></select>
         <button class="primary" id="goResults">View my feedback</button>
       </article>
     </div>
   </section>
 
   <section id="evaluate" class="view" hidden>
-    <div class="page-head"><h1>Evaluate your classmates</h1><p class="muted">Rate every classmate from 1 to 10 and leave an honest, respectful comment.</p></div>
+    <div class="page-head"><h1>Evaluate your classmates</h1><p class="muted"><b id="evalPeriod"></b> · Rate every classmate from 1 to 10 and leave an honest, respectful comment.</p></div>
     <div class="pills" id="sectionTabs" role="tablist"></div>
     <div class="hero" style="margin-top:22px">
       <h2>Your evaluation progress</h2>
@@ -81,12 +82,12 @@
     <h2>Evaluation submitted</h2>
     <div class="hero-big">Thank you</div>
     <div class="goldbar"><span style="width:100%"></span></div>
-    <p>Your feedback was saved anonymously.</p>
+    <p id="doneText">Your feedback was saved anonymously.</p>
     <button class="choice-btn" id="doneMenu" style="margin-top:20px">Back to menu</button>
   </section>
 
   <section id="results" class="view" hidden>
-    <div class="page-head"><h1>Your evaluations</h1><p class="muted">What your classmates think of you, without names. Comments appear in random order.</p></div>
+    <div class="page-head"><h1>Your evaluations</h1><p class="muted"><b id="resLabel"></b> · What your classmates think of you, without names. Comments appear in random order.</p></div>
     <div class="hero">
       <div class="hero-grid">
         <div><h2>Your average rating</h2><div class="hero-big" id="rAvg">–</div><div class="goldbar"><span id="rBar"></span></div><p id="rText"></p></div>
