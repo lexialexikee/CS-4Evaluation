@@ -1,7 +1,7 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let summary = [], overallChart, profileChart, released = false;
+let summary = [], overallChart, profileChart, released = false, periods = [], periodId = null, periodLabel = "";
 if (window.Chart) Chart.defaults.font.family = "Figtree, system-ui, sans-serif";
 
 function show(id) { ["login", "dash"].forEach((v) => ($("#" + v).hidden = v !== id)); $("#logout").hidden = id !== "dash"; }
@@ -43,25 +43,49 @@ function barChart(canvas, counts, old, dark) {
 }
 
 async function loadDashboard() {
-  const [{ data: o, error: e1 }, { data: s, error: e2 }] = await Promise.all([sb.rpc("admin_overview"), sb.rpc("admin_student_summary")]);
+  const { data: ps, error: e0 } = await sb.rpc("admin_periods");
+  if (e0) return alertBox(e0.message);
+  periods = ps;
+  if (!periodId || !ps.some((p) => p.id === periodId)) periodId = (ps.find((p) => p.is_active) || ps[0]).id;
+  $("#periodSelect").innerHTML = ps.map((p) => `<option value="${p.id}">${esc(p.label)}${p.is_active ? "  ● open" : ""}</option>`).join("");
+  $("#periodSelect").value = periodId;
+  const [{ data: o, error: e1 }, { data: s, error: e2 }] = await Promise.all([
+    sb.rpc("admin_overview", { p_period: periodId }), sb.rpc("admin_student_summary", { p_period: periodId })]);
   if (e1 || e2) return alertBox((e1 || e2).message);
+  periodLabel = o.label;
   const pct = o.students ? (o.completed / o.students) * 100 : 0;
+  $("#periodSub").textContent = `${o.label} · ${o.active ? "evaluation is open" : "evaluation is closed"}`;
   $("#sStudents").textContent = o.students;
   $("#sDone").textContent = o.completed;
   $("#sPending").textContent = o.students - o.completed;
   $("#sRatings").textContent = o.ratings;
   $("#sAvg").innerHTML = o.average != null ? `${o.average} <small>/ 10</small>` : "–";
   $("#avgBar").style.width = (o.average || 0) * 10 + "%";
-  $("#avgText").textContent = o.ratings ? `Based on ${o.ratings} ratings from ${o.completed} students.` : "Ratings appear once students submit.";
+  $("#avgText").textContent = o.ratings ? `${o.label}: based on ${o.ratings} ratings from ${o.completed} students.` : `No ratings yet for ${o.label}.`;
+  $("#miniTitle").textContent = o.label;
   $("#miniDone").innerHTML = `${o.completed} <small>/ ${o.students}</small>`;
   $("#miniBar").style.width = pct + "%";
   $("#miniText").textContent = `${o.students - o.completed} still pending`;
   released = o.released;
   $("#releaseBtn").textContent = released ? "Hide results from students" : "Release results to students";
   $("#releaseText").textContent = released ? "Results: visible to students" : "Results: hidden from students";
+  $("#activeBtn").textContent = o.active ? "Close evaluation" : "Open evaluation for this semester";
   overallChart = barChart($("#overallChart"), o.distribution, overallChart, true);
+  $("#profile").innerHTML = `<p class="empty">Select a student to see their average, rating distribution, and anonymous comments.</p>`;
   summary = s; renderRows();
 }
+
+$("#periodSelect").onchange = (e) => { periodId = e.target.value; loadDashboard(); };
+$("#activeBtn").onclick = async () => {
+  const cur = periods.find((p) => p.id === periodId), other = periods.find((p) => p.is_active && p.id !== periodId);
+  const opening = !cur.is_active;
+  const ask = opening ? `Open ${cur.label} for evaluation?${other ? ` ${other.label} will be closed.` : ""} Students will see it when they log in.`
+                      : `Close evaluation for ${cur.label}? Students won't be able to submit.`;
+  if (!window.confirm(ask)) return;
+  const { error } = await sb.rpc("admin_set_active", { p_period: opening ? periodId : null });
+  if (error) return alertBox(error.message);
+  loadDashboard();
+};
 
 function alertBox(m) { $("#profile").innerHTML = `<h2>Couldn't load data</h2><p class="msg">${esc(m)}</p>`; }
 
@@ -84,7 +108,7 @@ async function openProfile(id) {
     <div class="light-chart"><canvas id="profileChart"></canvas></div>
     <h3>Anonymous comments</h3><div id="comments" class="muted">Loading comments…</div>`;
   profileChart = barChart($("#profileChart"), st.distribution, null, false);
-  const { data, error } = await sb.rpc("admin_comments", { p_student_id: id });
+  const { data, error } = await sb.rpc("admin_comments", { p_student_id: id, p_period: periodId });
   if (error) return ($("#comments").textContent = error.message);
   $("#comments").classList.remove("muted");
   $("#comments").innerHTML = data.length ? data.map((c) => `<div class="comment"><span class="score">${c.rating}/10</span> ${esc(c.comment)}</div>`).join("")
@@ -94,10 +118,10 @@ async function openProfile(id) {
 
 $("#releaseBtn").onclick = async () => {
   const next = !released;
-  const ask = next ? "Release results? Every student will be able to see their own average and anonymous comments."
-                   : "Hide results? Students won't be able to see their evaluations until you release them again.";
+  const ask = next ? `Release ${periodLabel} results? Every student will be able to see their own average and anonymous comments.`
+                   : `Hide ${periodLabel} results? Students won't be able to see them until you release them again.`;
   if (!confirmStep(ask)) return;
-  const { error } = await sb.rpc("admin_set_release", { p_released: next });
+  const { error } = await sb.rpc("admin_set_release", { p_period: periodId, p_released: next });
   if (error) return alertBox(error.message);
   loadDashboard();
 };
@@ -116,10 +140,10 @@ function downloadCsv(name, lines) {
 }
 
 $("#exportBtn").onclick = async () => {
-  const { data, error } = await sb.rpc("admin_export");
+  const { data, error } = await sb.rpc("admin_export", { p_period: periodId });
   if (error) return alertBox(error.message);
   const avg = Object.fromEntries(summary.map((r) => [r.full_name, r.avg_rating ?? ""]));
-  downloadCsv("peer-evaluation-results.csv", ["Student,Student average,Rating,Comment", ...data.map((r) => [r.student, avg[r.student], r.rating, r.comment].map(cell).join(","))]);
+  downloadCsv(`peer-evaluation-${periodLabel.replace(/[^a-z0-9]+/gi, "-")}.csv`, ["Student,Student average,Rating,Comment", ...data.map((r) => [r.student, avg[r.student], r.rating, r.comment].map(cell).join(","))]);
 };
 
 boot();
