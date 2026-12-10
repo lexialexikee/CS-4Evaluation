@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin · CvSU Peer Evaluation</title>
+<title>Admin · CS - 4 Peer Evaluation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -10,7 +10,7 @@
 <body>
 <section id="login" class="view auth" hidden>
   <div class="panel">
-    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU Peer Evaluation</b><small>Log in to open the results</small></span></div>
+    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CS - 4 Peer Evaluation</b><small>Log in to open the results</small></span></div>
     <div class="seg"><a href="index.html">Student</a><span class="active">Admin</span></div>
     <form id="loginForm">
       <label for="email">Admin email</label><input id="email" type="email" required autocomplete="username" placeholder="yourname@cvsu.edu.ph">
@@ -25,7 +25,7 @@
 
 <div id="dash" class="view layout" hidden>
   <aside class="sidebar">
-    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CvSU</b><small>Peer Evaluation</small></span></div>
+    <div class="brand"><img class="logo" src="cvsu-logo.png" alt="Cavite State University seal" onerror="this.remove()"><span><b>CS - 4</b><small>Peer Evaluation</small></span></div>
     <div class="profile-card"><span class="diamond" aria-hidden="true"><span id="adminInit">AD</span></span><div><b>Administrator</b><span class="muted">Results access</span></div></div>
     <div class="email" id="adminEmail"></div>
     <div class="grid2"><button id="logout" type="button" hidden>Log out</button></div>
@@ -36,15 +36,19 @@
     </nav>
     <div class="quick">
       <h3>Quick access</h3><p class="muted">Class results</p>
+      <button id="activeBtn" type="button" class="block" style="margin-bottom:10px">Open evaluation for this semester</button>
       <button id="exportBtn" type="button" class="primary block"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Export CSV</button>
       <button type="button" id="releaseBtn" class="block" style="margin-top:10px">Release results to students</button>
       <div class="grid2" style="margin-top:10px"><button type="button" id="codesBtn">Access codes</button><button type="button" id="refreshBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg>Refresh</button></div>
     </div>
-    <div class="hero mini"><h2>Submissions</h2><div class="hero-big" id="miniDone">–</div><div class="goldbar" style="margin:12px 0 0"><span id="miniBar"></span></div><p id="miniText">Loading…</p><p id="releaseText"></p></div>
+    <div class="hero mini"><h2 id="miniTitle">Submissions</h2><div class="hero-big" id="miniDone">–</div><div class="goldbar" style="margin:12px 0 0"><span id="miniBar"></span></div><p id="miniText">Loading…</p><p id="releaseText"></p></div>
   </aside>
 
   <main class="content">
-    <div class="content-head" id="overview"><div><h1>Class peer evaluation</h1><p class="muted" style="margin:6px 0 0">Live results from submitted evaluations</p></div></div>
+    <div class="content-head" id="overview">
+      <div><h1>Class peer evaluation</h1><p class="muted" style="margin:6px 0 0" id="periodSub">Live results from submitted evaluations</p></div>
+      <div style="min-width:240px"><label for="periodSelect" style="margin:0 0 6px">Semester being viewed</label><select id="periodSelect"></select></div>
+    </div>
     <div class="hero">
       <div class="hero-grid">
         <div><h2>Class average rating</h2><div class="hero-big" id="sAvg">–</div><div class="goldbar"><span id="avgBar"></span></div><p id="avgText">Ratings appear once students submit.</p></div>
