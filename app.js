@@ -1,14 +1,15 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const PER_PAGE = 8;
 const PH = "What do you honestly think about this person? Share your thoughts, observations, or suggestions for their personal growth.";
-const S = { num: "", code: "", name: "", evaluated: false, released: false, peers: [], data: {}, page: 0 };
+const S = { num: "", code: "", name: "", evaluated: false, active: null, periods: [], peers: [], data: {}, page: 0 };
 let myChart;
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pages = () => Math.ceil(S.peers.length / PER_PAGE);
 const pagePeers = (i) => S.peers.slice(i * PER_PAGE, (i + 1) * PER_PAGE);
 const isDone = (id) => { const d = S.data[id]; return d && d.rating && d.comment && d.comment.trim(); };
-const save = () => { try { sessionStorage.setItem("draft:" + S.num, JSON.stringify(S.data)); } catch {} };
+const draftKey = () => `draft:${S.num}:${S.active ? S.active.id : "none"}`;
+const save = () => { try { sessionStorage.setItem(draftKey(), JSON.stringify(S.data)); } catch {} };
 const initials = (n) => (n.match(/\d+/) ? n.match(/\d+/)[0].slice(-2) : n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase());
 
 function show(id) {
@@ -28,25 +29,32 @@ $("#verifyForm").addEventListener("submit", async (e) => {
   btn.disabled = false;
   if (error) return (msg.textContent = "Couldn't reach the server. Check your connection and try again.");
   if (data.status !== "ok") return (msg.textContent = "Student number or access code is incorrect. Check both and try again.");
-  Object.assign(S, { num, code, name: data.name, evaluated: data.evaluated, released: data.released, peers: data.peers || [], page: 0 });
-  try { S.data = JSON.parse(sessionStorage.getItem("draft:" + num)) || {}; } catch { S.data = {}; }
+  Object.assign(S, { num, code, name: data.name, evaluated: data.evaluated, active: data.active, periods: data.periods || [], peers: data.peers || [], page: 0 });
+  try { S.data = JSON.parse(sessionStorage.getItem(draftKey())) || {}; } catch { S.data = {}; }
   renderMenu(); show("menu");
 });
 
 function renderMenu() {
   $("#welcome").textContent = `Welcome, ${S.name}`;
-  $("#evalPill").textContent = S.evaluated ? "Submitted" : "Not yet submitted";
-  $("#evalText").textContent = S.evaluated ? "You've already evaluated your classmates. Thank you for your feedback."
-    : `Rate and comment on all ${S.peers.length} classmates. Your progress stays in this tab until you submit.`;
-  $("#goEvaluate").disabled = S.evaluated;
-  $("#goEvaluate").textContent = S.evaluated ? "Already submitted" : Object.keys(S.data).length ? "Continue evaluating" : "Start evaluating";
-  $("#resPill").textContent = S.released ? "Results available" : "Not released yet";
-  $("#resText").textContent = S.released ? "See your average rating, how classmates rated you, and their anonymous comments."
-    : "Your adviser hasn't released results yet. Check back after everyone has submitted.";
-  $("#goResults").disabled = !S.released;
+  const act = S.active;
+  $("#evalPill").textContent = !act ? "Evaluation closed" : S.evaluated ? `${act.label} · Submitted` : act.label;
+  $("#evalText").textContent = !act ? "No evaluation period is open right now. Your adviser will open one when it's time."
+    : S.evaluated ? `You've already evaluated your classmates for ${act.label}. Thank you for your feedback.`
+    : `Rate and comment on all ${S.peers.length} classmates for ${act.label}. Your progress stays in this tab until you submit.`;
+  $("#goEvaluate").disabled = !act || S.evaluated;
+  $("#goEvaluate").textContent = !act ? "Not open yet" : S.evaluated ? "Already submitted" : Object.keys(S.data).length ? "Continue evaluating" : "Start evaluating";
+  const has = S.periods.length > 0;
+  $("#resPill").textContent = has ? "Results available" : "Not released yet";
+  $("#resText").textContent = has ? "Choose a semester to see your average, how classmates rated you, and their anonymous comments."
+    : "Your adviser hasn't released any results yet. Check back after everyone has submitted.";
+  const sel = $("#resPeriod"), keep = sel.value;
+  sel.hidden = !has;
+  sel.innerHTML = S.periods.map((p) => `<option value="${p.id}">${esc(p.label)}</option>`).join("");
+  if (keep && S.periods.some((p) => p.id === keep)) sel.value = keep;
+  $("#goResults").disabled = !has;
 }
 
-$("#goEvaluate").onclick = () => { renderPage(); show("evaluate"); };
+$("#goEvaluate").onclick = () => { $("#evalPeriod").textContent = S.active.label; renderPage(); show("evaluate"); };
 $("#goResults").onclick = loadResults;
 $("#menuBtn").onclick = () => { renderMenu(); show("menu"); };
 $("#doneMenu").onclick = () => { renderMenu(); show("menu"); };
@@ -54,12 +62,13 @@ $("#logoutBtn").onclick = () => { Object.assign(S, { num: "", code: "", data: {}
 
 async function loadResults() {
   const btn = $("#goResults"); btn.disabled = true; btn.textContent = "Loading…";
-  const { data, error } = await sb.rpc("my_results", { p_number: S.num, p_code: S.code });
+  const { data, error } = await sb.rpc("my_results", { p_number: S.num, p_code: S.code, p_period: $("#resPeriod").value });
   btn.disabled = false; btn.textContent = "View my feedback";
   if (error) return ($("#resText").textContent = "Couldn't load your results. Try again.");
-  if (data.status === "hidden") { S.released = false; return renderMenu(); }
+  if (data.status === "hidden") { S.periods = S.periods.filter((p) => p.id !== $("#resPeriod").value); return renderMenu(); }
   if (data.status !== "ok") return show("verify");
   const dist = data.distribution, n = data.count;
+  $("#resLabel").textContent = data.label;
   $("#rAvg").innerHTML = data.average != null ? `${data.average} <small>/ 10</small>` : "–";
   $("#rBar").style.width = (data.average || 0) * 10 + "%";
   $("#rText").textContent = n ? `Based on ${n} classmate${n === 1 ? "" : "s"} who evaluated you.` : "No one has evaluated you yet.";
@@ -170,6 +179,6 @@ $("#submitBtn").onclick = async () => {
   const { error } = await sb.rpc("submit_evaluation", { p_number: S.num, p_code: S.code, p_items: items });
   btn.textContent = "Submit evaluation";
   if (error) { btn.disabled = false; return (msg.textContent = error.message || "Submission failed. Try again."); }
-  try { sessionStorage.removeItem("draft:" + S.num); } catch {}
-  S.data = {}; S.evaluated = true; show("done");
+  try { sessionStorage.removeItem(draftKey()); } catch {}
+  S.data = {}; S.evaluated = true; $("#doneText").textContent = `Your feedback for ${S.active.label} was saved anonymously.`; show("done");
 };
