@@ -45,8 +45,19 @@ function barChart(canvas, counts, old, dark) {
   });
 }
 
+// Finds (or creates) the red error box, so a missing element can never stop the dashboard from loading
+function errBox() {
+  let b = $("#loadError");
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "loadError"; b.className = "notice"; b.setAttribute("role", "alert"); b.hidden = true;
+    (document.querySelector("main") || document.body).prepend(b);
+  }
+  return b;
+}
+
 async function loadDashboard() {
-  $("#loadError").hidden = true;
+  errBox().hidden = true;
   const { data: ps, error: e0 } = await sb.rpc("admin_periods");
   if (e0) return alertBox(e0.message);
   periods = ps;
@@ -93,7 +104,7 @@ $("#activeBtn").onclick = async () => {
 
 function alertBox(m) {
   const stale = /function|schema cache|admin_periods|does not exist/i.test(m);
-  const box = $("#loadError");
+  const box = errBox();
   box.innerHTML = `<b>Couldn't load data.</b> ${esc(m)}` + (stale ? `<br>This usually means the latest <code>schema.sql</code> hasn't been run in Supabase yet. Open SQL Editor, paste the whole file, run it, then add your admin again and refresh this page.` : "");
   box.hidden = false;
   if (!periods.length) $("#periodSelect").innerHTML = `<option>Couldn't load semesters</option>`;
