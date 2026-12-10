@@ -21,7 +21,10 @@ $("#showPw").onchange = (e) => ($("#pw").type = e.target.checked ? "text" : "pas
 $("#loginForm").addEventListener("submit", async (e) => {
   e.preventDefault(); $("#loginMsg").textContent = "";
   const { error } = await sb.auth.signInWithPassword({ email: $("#email").value, password: $("#pw").value });
-  if (error) return ($("#loginMsg").textContent = "Email or password is incorrect.");
+  if (error) {
+    let host = "unknown"; try { host = new URL(SUPABASE_URL).host; } catch {}
+    return ($("#loginMsg").textContent = `${error.message}. (This site is connected to ${host})`);
+  }
   boot();
 });
 $("#logout").onclick = async () => { await sb.auth.signOut(); location.reload(); };
