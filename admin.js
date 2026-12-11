@@ -1,4 +1,6 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+window.addEventListener("unhandledrejection", (e) => { try { alertBox("Page error: " + (e.reason && e.reason.message ? e.reason.message : e.reason)); } catch {} });
+window.addEventListener("error", (e) => { try { alertBox("Page error: " + e.message); } catch {} });
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let summary = [], overallChart, profileChart, released = false, periods = [], periodId = null, periodLabel = "";
